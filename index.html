@@ -40,98 +40,100 @@
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased h-screen flex flex-col overflow-hidden font-sans relative">
 
-    <!-- HEADER -->
-    <header class="bg-white border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between shadow-xs flex-shrink-0 z-20 gap-2">
-        <div class="flex items-center space-x-2">
-            <div class="w-8 h-8 rounded-xl bg-teal-600 flex items-center justify-center text-white text-base shadow-sm">
-                <i class="fa-solid fa-hospital"></i>
-            </div>
-            <div>
-                <h1 class="text-sm sm:text-base font-black text-slate-900 tracking-tight">受持配分マップ　Ver.1</h1>
-                <p class="text-[9px] text-slate-500">外周病室 × 中央ステーション構成</p>
-            </div>
-        </div>
-
-        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-inner">
-            <button id="btnViewMap" onclick="switchView('map')" class="px-3 py-1 bg-white shadow-sm rounded-lg text-xs font-black text-teal-700 transition">
-                <i class="fa-solid fa-map mr-1"></i>マップ
-            </button>
-            <button id="btnViewList" onclick="switchView('list')" class="px-3 py-1 text-slate-500 hover:text-slate-800 text-xs font-bold rounded-lg transition">
-                <i class="fa-solid fa-list mr-1"></i>リスト
-            </button>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-            
-            <button onclick="openHelpModal()" class="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl shadow-2xs flex items-center space-x-1 active:scale-95 transition">
-                <i class="fa-solid fa-circle-question"></i>
-                <span class="hidden sm:inline">ヘルプ</span>
-            </button>
-
-            <!-- Settings Hamburger Menu -->
-            <div class="relative" id="settingsDropdownContainer">
-                <button onclick="toggleSettingsMenu()" class="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl shadow-2xs flex items-center space-x-1 active:scale-95 transition">
-                    <i class="fa-solid fa-bars"></i>
-                    <span>設定</span>
-                    <i class="fa-solid fa-chevron-down text-[9px]"></i>
-                </button>
-                <div id="settingsDropdown" class="hidden absolute top-full right-0 sm:left-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-200 z-[100] overflow-hidden">
-                    <button onclick="openRulesSettingsModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition"><i class="fa-solid fa-scale-balanced text-fuchsia-600 w-5"></i>配分ルール設定</button>
-                    <button onclick="openScoringSettingsModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition border-t border-slate-50"><i class="fa-solid fa-sliders text-amber-600 w-5"></i>負荷点数マスタ</button>
-                    <button onclick="openWardLayoutModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition border-t border-slate-50"><i class="fa-solid fa-door-open text-indigo-600 w-5"></i>病室配置設定</button>
-                    <button onclick="openStaffSettingsModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition border-t border-slate-50"><i class="fa-solid fa-users-gear text-blue-600 w-5"></i>スタッフ設定</button>
+    <!-- FIXED TOP WRAPPER (HEADER + STATUS BAR) -->
+    <div class="sticky top-0 z-30 flex-shrink-0 shadow-sm bg-white">
+        <!-- HEADER -->
+        <header class="bg-white border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-xl bg-teal-600 flex items-center justify-center text-white text-base shadow-sm">
+                    <i class="fa-solid fa-hospital"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-black text-slate-900 tracking-tight">受持配分マップ　Ver.1</h1>
+                    <p class="text-[9px] text-slate-500">外周病室 × 中央ステーション構成</p>
                 </div>
             </div>
-            
-            <div class="h-5 w-px bg-slate-300 mx-0.5"></div>
 
-            <button onclick="exportData()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-md flex items-center space-x-1 active:scale-95 transition">
-                <i class="fa-solid fa-download"></i>
-                <span class="hidden lg:inline">保存</span>
-            </button>
-            <label class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-md flex items-center space-x-1 active:scale-95 transition cursor-pointer">
-                <i class="fa-solid fa-upload"></i>
-                <span class="hidden lg:inline">読込</span>
-                <input type="file" onchange="importData(event)" accept=".json" class="hidden">
-            </label>
-            <button onclick="clearAllAllocations()" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold rounded-xl shadow-sm flex items-center space-x-1 active:scale-95 transition">
-                <i class="fa-solid fa-eraser"></i>
-                <span>割当クリア</span>
-            </button>
-            <button onclick="triggerAutoAllocation()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-black rounded-xl shadow-md shadow-teal-600/20 flex items-center space-x-1 active:scale-95 transition">
-                <i class="fa-solid fa-wand-magic-sparkles"></i>
-                <span>自動配分</span>
-            </button>
-        </div>
-    </header>
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-inner">
+                <button id="btnViewMap" onclick="switchView('map')" class="px-3 py-1 bg-white shadow-sm rounded-lg text-xs font-black text-teal-700 transition">
+                    <i class="fa-solid fa-map mr-1"></i>マップ
+                </button>
+                <button id="btnViewList" onclick="switchView('list')" class="px-3 py-1 text-slate-500 hover:text-slate-800 text-xs font-bold rounded-lg transition">
+                    <i class="fa-solid fa-list mr-1"></i>リスト
+                </button>
+            </div>
 
-    <!-- STATUS BAR -->
-    <section class="bg-white border-b border-slate-200 px-3 py-1 flex flex-wrap items-center justify-between text-[11px] gap-2 flex-shrink-0 z-10">
-        <div class="flex items-center space-x-3">
-            <div class="flex items-center space-x-1">
-                <span class="text-slate-500">総患者:</span>
-                <span id="statTotalPatients" class="font-extrabold text-slate-900">0名</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="openHelpModal()" class="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl shadow-2xs flex items-center space-x-1 active:scale-95 transition">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span class="hidden sm:inline">ヘルプ</span>
+                </button>
+
+                <!-- Settings Hamburger Menu -->
+                <div class="relative" id="settingsDropdownContainer">
+                    <button onclick="toggleSettingsMenu()" class="px-2.5 py-1.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl shadow-2xs flex items-center space-x-1 active:scale-95 transition">
+                        <i class="fa-solid fa-bars"></i>
+                        <span>設定</span>
+                        <i class="fa-solid fa-chevron-down text-[9px]"></i>
+                    </button>
+                    <div id="settingsDropdown" class="hidden absolute top-full right-0 sm:left-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-200 z-[100] overflow-hidden">
+                        <button onclick="openRulesSettingsModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition"><i class="fa-solid fa-scale-balanced text-fuchsia-600 w-5"></i>配分ルール設定</button>
+                        <button onclick="openScoringSettingsModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition border-t border-slate-50"><i class="fa-solid fa-sliders text-amber-600 w-5"></i>負荷点数マスタ</button>
+                        <button onclick="openWardLayoutModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition border-t border-slate-50"><i class="fa-solid fa-door-open text-indigo-600 w-5"></i>病室配置設定</button>
+                        <button onclick="openStaffSettingsModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition border-t border-slate-50"><i class="fa-solid fa-users-gear text-blue-600 w-5"></i>スタッフ設定</button>
+                    </div>
+                </div>
+                
+                <div class="h-5 w-px bg-slate-300 mx-0.5"></div>
+
+                <button onclick="exportData()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-md flex items-center space-x-1 active:scale-95 transition">
+                    <i class="fa-solid fa-download"></i>
+                    <span class="hidden lg:inline">保存</span>
+                </button>
+                <label class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-md flex items-center space-x-1 active:scale-95 transition cursor-pointer">
+                    <i class="fa-solid fa-upload"></i>
+                    <span class="hidden lg:inline">読込</span>
+                    <input type="file" onchange="importData(event)" accept=".json" class="hidden">
+                </label>
+                <button onclick="clearAllAllocations()" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold rounded-xl shadow-sm flex items-center space-x-1 active:scale-95 transition">
+                    <i class="fa-solid fa-eraser"></i>
+                    <span>割当クリア</span>
+                </button>
+                <button onclick="triggerAutoAllocation()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-black rounded-xl shadow-md shadow-teal-600/20 flex items-center space-x-1 active:scale-95 transition">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>自動配分</span>
+                </button>
             </div>
-            <div class="flex items-center space-x-1">
-                <span class="text-slate-500">未割当:</span>
-                <span id="statUnassignedPatients" class="font-black text-rose-600">0名</span>
+        </header>
+
+        <!-- STATUS BAR -->
+        <section class="bg-white border-b border-slate-200 px-3 py-1 flex flex-wrap items-center justify-between text-[11px] gap-2">
+            <div class="flex items-center space-x-3">
+                <div class="flex items-center space-x-1">
+                    <span class="text-slate-500">総患者:</span>
+                    <span id="statTotalPatients" class="font-extrabold text-slate-900">0名</span>
+                </div>
+                <div class="flex items-center space-x-1">
+                    <span class="text-slate-500">未割当:</span>
+                    <span id="statUnassignedPatients" class="font-black text-rose-600">0名</span>
+                </div>
+                <div class="flex items-center space-x-1">
+                    <span class="text-slate-500">総負荷:</span>
+                    <span id="statTotalPoints" class="font-extrabold text-teal-700">0 pt</span>
+                </div>
             </div>
-            <div class="flex items-center space-x-1">
-                <span class="text-slate-500">総負荷:</span>
-                <span id="statTotalPoints" class="font-extrabold text-teal-700">0 pt</span>
+            <div class="flex items-center space-x-2" id="mapGuideBadge">
+                <span class="text-slate-500 text-[10px]">操作:</span>
+                <span id="currentModeBadge" class="bg-slate-100 text-slate-700 border border-slate-300 px-2 py-0.5 rounded-lg text-[10px] font-bold flex items-center space-x-1">
+                    <i class="fa-solid fa-hand-pointer text-teal-600"></i>
+                    <span>ベッドタップで設定 / ドラッグ＆ドロップで移動</span>
+                </span>
+                <button onclick="clearActivePaintStaff()" id="btnClearActiveStaff" class="text-[10px] px-2 py-0.5 rounded-md border border-rose-300 bg-rose-50 text-rose-700 font-bold transition hidden">
+                    割当解除
+                </button>
             </div>
-        </div>
-        <div class="flex items-center space-x-2" id="mapGuideBadge">
-            <span class="text-slate-500 text-[10px]">操作:</span>
-            <span id="currentModeBadge" class="bg-slate-100 text-slate-700 border border-slate-300 px-2 py-0.5 rounded-lg text-[10px] font-bold flex items-center space-x-1">
-                <i class="fa-solid fa-hand-pointer text-teal-600"></i>
-                <span>ベッドタップで設定 / ドラッグ＆ドロップで移動</span>
-            </span>
-            <button onclick="clearActivePaintStaff()" id="btnClearActiveStaff" class="text-[10px] px-2 py-0.5 rounded-md border border-rose-300 bg-rose-50 text-rose-700 font-bold transition hidden">
-                割当解除
-            </button>
-        </div>
-    </section>
+        </section>
+    </div>
 
     <!-- MAIN CONTENT -->
     <main class="flex-1 overflow-auto p-2 sm:p-3 bg-slate-200/80 flex flex-col relative" id="mainScrollArea">
@@ -209,7 +211,7 @@
                 </div>
                 <button onclick="closeRulesSettingsModal()" class="w-7 h-7 rounded-full bg-fuchsia-800 hover:bg-fuchsia-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div class="p-4 overflow-y-auto flex-1 bg-slate-50 space-y-4">
+            <div class="p-4 overflow-y-auto flex-1 bg-slate-50 space-y-3.5">
                 
                 <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
                     <label class="block text-xs font-bold text-slate-800 mb-1">配分の最優先事項</label>
@@ -256,6 +258,26 @@
                         <option value="standard">全体のバランス（負荷・人数）に含めて配分</option>
                         <option value="low_workload">負荷が最も低いスタッフに優先的に割り当てる</option>
                     </select>
+                </div>
+
+                <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-teal-500">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <div>
+                            <span class="block text-xs font-bold text-slate-800">入院・転入の受け持ちを原則1人までとする</span>
+                            <span class="block text-[10px] text-slate-500 mt-0.5">1人のスタッフに入院・転入患者が重複して割り当てられるのを防ぎます</span>
+                        </div>
+                        <input type="checkbox" id="ruleLimitAdmitTransferOne" class="w-4 h-4 accent-fuchsia-600 rounded">
+                    </label>
+                </div>
+
+                <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-indigo-500">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <div>
+                            <span class="block text-xs font-bold text-slate-800">リーダー（L）に入院・転入・転出を許可する</span>
+                            <span class="block text-[10px] text-slate-500 mt-0.5">オフにすると、リーダーには入院・転入・転出のある患者を極力割り当てません</span>
+                        </div>
+                        <input type="checkbox" id="ruleAllowLeaderAdmitTransfer" class="w-4 h-4 accent-fuchsia-600 rounded">
+                    </label>
                 </div>
 
                 <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-amber-500">
@@ -389,6 +411,13 @@
                 <h3 class="font-bold text-sm" id="teamRosterModalTitle">チームメンバー選択</h3>
                 <button onclick="closeTeamRosterModal()" class="w-7 h-7 rounded-full bg-indigo-800 hover:bg-indigo-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
             </div>
+            <!-- Team Color Selector -->
+            <div id="teamColorSelectorContainer" class="px-3 py-2 bg-white border-b border-slate-200 hidden">
+                <div class="text-[10px] font-bold text-slate-600 mb-1.5 flex items-center">
+                    <i class="fa-solid fa-palette text-indigo-500 mr-1"></i>チームカラーを変更:
+                </div>
+                <div id="teamColorPalette" class="flex flex-wrap gap-1.5"></div>
+            </div>
             <div class="p-3 overflow-y-auto flex-1 bg-slate-50 space-y-3">
                 <div id="teamRosterList" class="space-y-1.5"></div>
             </div>
@@ -406,7 +435,7 @@
 
     <!-- Staff Settings Modal -->
     <div id="staffSettingsModal" class="fixed inset-0 bg-black/40 modal-blur z-50 hidden flex items-center justify-center p-3">
-        <div class="bg-white rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div class="bg-white rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
             <div class="bg-blue-900 text-white p-3 flex items-center justify-between">
                 <div>
                     <h3 class="font-bold text-sm"><i class="fa-solid fa-users-gear text-blue-300 mr-1.5"></i>スタッフ設定</h3>
@@ -415,7 +444,7 @@
             </div>
             <div class="p-3 overflow-y-auto flex-1 space-y-3">
                 <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-                    <span class="text-xs font-bold text-slate-700">出勤スタッフ一覧</span>
+                    <span class="text-xs font-bold text-slate-700">スタッフ名簿一覧（※日々の出勤メンバーはマップ中央のチーム枠から選択します）</span>
                     <div class="flex items-center space-x-1.5">
                         <button onclick="exportStaffCsv()" class="px-2.5 py-1 bg-slate-600 hover:bg-slate-700 text-white text-[10px] font-bold rounded-lg shadow-sm transition">
                             <i class="fa-solid fa-download mr-1"></i>CSV出力
@@ -430,12 +459,11 @@
                     </div>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs whitespace-nowrap min-w-[700px]">
+                    <table class="w-full text-left text-xs whitespace-nowrap min-w-[600px]">
                         <thead>
                             <tr class="bg-slate-100 text-slate-700 border-b">
                                 <th class="p-1.5">スタッフ名</th>
-                                <th class="p-1.5 text-center">出勤</th>
-                                <th class="p-1.5">チーム所属 (図形)</th>
+                                <th class="p-1.5">基本チーム (図形)</th>
                                 <th class="p-1.5 text-center">入院対応</th>
                                 <th class="p-1.5">負荷上限</th>
                                 <th class="p-1.5 text-right">削除</th>
@@ -516,7 +544,7 @@
                         <li><strong>患者の登録:</strong> 「空床」をタップすると、新しい患者を登録できます。</li>
                         <li><strong>担当の割り当て:</strong> 中央のスタッフアイコンをタップして「割当モード」にし、患者のベッドをタップすると担当に設定されます。</li>
                         <li><strong>患者の移動:</strong> 患者のベッドをドラッグ＆ドロップすると、別のベッドへ移動（または入れ替え）できます。</li>
-                        <li><strong>患者情報の編集:</strong> スタッフが選択されていない状態で患者をタップすると、負荷点数や担当の解除、予定ベッドの入力、患者の削除ができます。<br>ポップオーバーのヘッダーにある「&lt;」「&gt;」ボタンで前後の患者へ移動できます。</li>
+                        <li><strong>患者情報の編集:</strong> スタッフが選択されていない状態で患者をタップすると、負荷点数や担当の解除、予定ベッドの入力、患者の削除ができます。入院・退院の予定がある場合はベッドに「入」「退」マークが表示されます。</li>
                     </ul>
                 </section>
 
@@ -524,17 +552,16 @@
                     <h4 class="font-bold text-slate-900 border-b border-slate-300 pb-1 mb-1.5"><i class="fa-solid fa-wand-magic-sparkles text-amber-500 mr-1.5"></i>自動配分とルール設定</h4>
                     <ul class="list-disc list-inside space-y-1 ml-1 text-[11px] sm:text-xs">
                         <li>右上の「自動配分」ボタンを押すと、本日のチームに設定されたスタッフ（およびチーフ）に対して、負荷点数や基本ルールに基づき自動的に担当を割り当てます。</li>
-                        <li>チーフに設定されたスタッフは、チームを問わず軽めの負担で受け持つように自動調整されます。</li>
-                        <li>「設定」＞「配分ルール設定」から、負荷優先か人数優先か、チーム外割当の禁止、部屋持ちの制限などのルールを変更できます。</li>
+                        <li>「設定」＞「配分ルール設定」から、入院・転入原則1人制限、リーダーの入退院・転棟許可の有無、負荷優先/人数優先などを設定できます。</li>
                     </ul>
                 </section>
 
                 <section>
                     <h4 class="font-bold text-slate-900 border-b border-slate-300 pb-1 mb-1.5"><i class="fa-solid fa-users-gear text-blue-600 mr-1.5"></i>チームとスタッフの管理</h4>
                     <ul class="list-disc list-inside space-y-1 ml-1 text-[11px] sm:text-xs">
-                        <li><strong>本日のメンバー:</strong> マップ中央の各チーム名（「Aチーム」など）や「チーフ」をタップすると、その日出勤しているメンバーを変更できます。</li>
+                        <li><strong>本日のメンバー＆カラー変更:</strong> マップ中央の各チーム名（「Aチーム」など）をタップすると、その日出勤しているメンバーやリーダーの選択、さらにチームカラーの変更ができます。</li>
                         <li><strong>枠の追加・削除:</strong> 中央ステーション右上の「＋チーム」ボタンや各枠の「×」ボタンから、その日の稼働チーム・チーフ枠を増減できます。</li>
-                        <li><strong>スタッフ情報:</strong> 「設定」＞「スタッフ設定」から、スタッフの追加・削除やベースとなる所属チーム等を管理できます。チームごとにアイコン図形が自動割り当てられます。</li>
+                        <li><strong>スタッフ情報:</strong> 「設定」＞「スタッフ設定」から、スタッフ名簿の追加・削除や基本の所属チーム等を管理できます。</li>
                     </ul>
                 </section>
 
@@ -638,26 +665,39 @@
         }
 
         // === DATA MODELS ===
-        const BASE_FOUR_TEAMS = [
-            { id: 'none', label: '共用(カラー無)', bg: 'bg-slate-200', text: 'text-slate-800', border: 'border-slate-300', light: 'bg-slate-50', dot: 'bg-slate-400', iconColor: 'text-slate-500', shape: '-' },
-            { id: 'blue', label: 'Aチーム (青)', bg: 'bg-blue-600', text: 'text-white', border: 'border-blue-600', light: 'bg-blue-50', dot: 'bg-blue-600', iconColor: 'text-blue-600', shape: '●' },
-            { id: 'green', label: 'Bチーム (緑)', bg: 'bg-emerald-600', text: 'text-white', border: 'border-emerald-600', light: 'bg-emerald-50', dot: 'bg-emerald-600', iconColor: 'text-emerald-600', shape: '▲' },
-            { id: 'rose', label: 'Cチーム (赤)', bg: 'bg-rose-600', text: 'text-white', border: 'border-rose-600', light: 'bg-rose-50', dot: 'bg-rose-600', iconColor: 'text-rose-600', shape: '■' },
-            { id: 'amber', label: 'Dチーム (黄)', bg: 'bg-amber-500', text: 'text-amber-950', border: 'border-amber-500', light: 'bg-amber-50', dot: 'bg-amber-500', iconColor: 'text-amber-500', shape: '★' }
+        const TEAM_COLOR_PALETTE = [
+            { colorId: 'blue', name: '青', bg: 'bg-blue-600', text: 'text-white', border: 'border-blue-600', light: 'bg-blue-50', dot: 'bg-blue-600', iconColor: 'text-blue-600' },
+            { colorId: 'green', name: '緑', bg: 'bg-emerald-600', text: 'text-white', border: 'border-emerald-600', light: 'bg-emerald-50', dot: 'bg-emerald-600', iconColor: 'text-emerald-600' },
+            { colorId: 'rose', name: '赤', bg: 'bg-rose-600', text: 'text-white', border: 'border-rose-600', light: 'bg-rose-50', dot: 'bg-rose-600', iconColor: 'text-rose-600' },
+            { colorId: 'amber', name: '黄', bg: 'bg-amber-500', text: 'text-amber-950', border: 'border-amber-500', light: 'bg-amber-50', dot: 'bg-amber-500', iconColor: 'text-amber-500' },
+            { colorId: 'purple', name: '紫', bg: 'bg-purple-600', text: 'text-white', border: 'border-purple-600', light: 'bg-purple-50', dot: 'bg-purple-600', iconColor: 'text-purple-600' },
+            { colorId: 'cyan', name: '水', bg: 'bg-cyan-600', text: 'text-white', border: 'border-cyan-600', light: 'bg-cyan-50', dot: 'bg-cyan-600', iconColor: 'text-cyan-600' },
+            { colorId: 'pink', name: '桃', bg: 'bg-pink-600', text: 'text-white', border: 'border-pink-600', light: 'bg-pink-50', dot: 'bg-pink-600', iconColor: 'text-pink-600' },
+            { colorId: 'orange', name: '橙', bg: 'bg-orange-500', text: 'text-white', border: 'border-orange-500', light: 'bg-orange-50', dot: 'bg-orange-500', iconColor: 'text-orange-500' },
+            { colorId: 'teal', name: '青緑', bg: 'bg-teal-600', text: 'text-white', border: 'border-teal-600', light: 'bg-teal-50', dot: 'bg-teal-600', iconColor: 'text-teal-600' },
+            { colorId: 'indigo', name: '藍', bg: 'bg-indigo-600', text: 'text-white', border: 'border-indigo-600', light: 'bg-indigo-50', dot: 'bg-indigo-600', iconColor: 'text-indigo-600' }
         ];
 
-        // 本日マップに表示する稼働チーム一覧（初期はA・Bチーム）
+        const BASE_FOUR_TEAMS = [
+            { id: 'none', baseName: '共用', label: '共用(カラー無)', colorName: '無', bg: 'bg-slate-200', text: 'text-slate-800', border: 'border-slate-300', light: 'bg-slate-50', dot: 'bg-slate-400', iconColor: 'text-slate-500', shape: '-' },
+            { id: 'blue', baseName: 'Aチーム', label: 'Aチーム (青)', colorName: '青', bg: 'bg-blue-600', text: 'text-white', border: 'border-blue-600', light: 'bg-blue-50', dot: 'bg-blue-600', iconColor: 'text-blue-600', shape: '●' },
+            { id: 'green', baseName: 'Bチーム', label: 'Bチーム (緑)', colorName: '緑', bg: 'bg-emerald-600', text: 'text-white', border: 'border-emerald-600', light: 'bg-emerald-50', dot: 'bg-emerald-600', iconColor: 'text-emerald-600', shape: '▲' },
+            { id: 'rose', baseName: 'Cチーム', label: 'Cチーム (赤)', colorName: '赤', bg: 'bg-rose-600', text: 'text-white', border: 'border-rose-600', light: 'bg-rose-50', dot: 'bg-rose-600', iconColor: 'text-rose-600', shape: '■' },
+            { id: 'amber', baseName: 'Dチーム', label: 'Dチーム (黄)', colorName: '黄', bg: 'bg-amber-500', text: 'text-amber-950', border: 'border-amber-500', light: 'bg-amber-50', dot: 'bg-amber-500', iconColor: 'text-amber-500', shape: '★' }
+        ];
+
+        // 本日マップに表示する稼働チーム一覧
         let teams = [
-            BASE_FOUR_TEAMS[0], // none
-            BASE_FOUR_TEAMS[1], // blue (A)
-            BASE_FOUR_TEAMS[2]  // green (B)
+            { ...BASE_FOUR_TEAMS[0] },
+            { ...BASE_FOUR_TEAMS[1] },
+            { ...BASE_FOUR_TEAMS[2] }
         ];
 
         const TEAM_PRESETS = [
-            { id: 'rose', label: 'Cチーム (赤)', bg: 'bg-rose-600', text: 'text-white', border: 'border-rose-600', light: 'bg-rose-50', dot: 'bg-rose-600', iconColor: 'text-rose-600', shape: '■' },
-            { id: 'amber', label: 'Dチーム (黄)', bg: 'bg-amber-500', text: 'text-amber-950', border: 'border-amber-500', light: 'bg-amber-50', dot: 'bg-amber-500', iconColor: 'text-amber-500', shape: '★' },
-            { id: 'purple', label: 'Eチーム (紫)', bg: 'bg-purple-600', text: 'text-white', border: 'border-purple-600', light: 'bg-purple-50', dot: 'bg-purple-600', iconColor: 'text-purple-600', shape: '◆' },
-            { id: 'cyan', label: 'Fチーム (水)', bg: 'bg-cyan-600', text: 'text-white', border: 'border-cyan-600', light: 'bg-cyan-50', dot: 'bg-cyan-600', iconColor: 'text-cyan-600', shape: '▼' }
+            { id: 'rose', baseName: 'Cチーム', label: 'Cチーム (赤)', colorName: '赤', bg: 'bg-rose-600', text: 'text-white', border: 'border-rose-600', light: 'bg-rose-50', dot: 'bg-rose-600', iconColor: 'text-rose-600', shape: '■' },
+            { id: 'amber', baseName: 'Dチーム', label: 'Dチーム (黄)', colorName: '黄', bg: 'bg-amber-500', text: 'text-amber-950', border: 'border-amber-500', light: 'bg-amber-50', dot: 'bg-amber-500', iconColor: 'text-amber-500', shape: '★' },
+            { id: 'purple', baseName: 'Eチーム', label: 'Eチーム (紫)', colorName: '紫', bg: 'bg-purple-600', text: 'text-white', border: 'border-purple-600', light: 'bg-purple-50', dot: 'bg-purple-600', iconColor: 'text-purple-600', shape: '◆' },
+            { id: 'cyan', baseName: 'Fチーム', label: 'Fチーム (水)', colorName: '水', bg: 'bg-cyan-600', text: 'text-white', border: 'border-cyan-600', light: 'bg-cyan-50', dot: 'bg-cyan-600', iconColor: 'text-cyan-600', shape: '▼' }
         ];
 
         const PERSONAL_COLORS = [
@@ -686,14 +726,15 @@
 
         let allocationRules = {
             balancePriority: 'workload', // 'workload' or 'headcount'
-            roomStrategy: 'neutral', // 'prevent' (部屋持ち制限), 'encourage' (部屋持ち推奨), 'neutral'
-            maxPatientsPerRoom: 1, // 1部屋あたりの同一スタッフ最大受持人数
-            teamPriority: 'normal', // 'strict', 'high', or 'normal'
+            roomStrategy: 'neutral', // 'prevent', 'encourage', 'neutral'
+            maxPatientsPerRoom: 1,
+            teamPriority: 'normal', // 'strict', 'high', 'normal'
             sharedRoomHandling: 'standard', // 'standard' or 'low_workload'
-            protectLowCap: true // true or false
+            limitAdmitTransferOne: true, // 入院・転入は原則1人まで
+            allowLeaderAdmitTransfer: false, // リーダーに入院・転入・転出を許可するか
+            protectLowCap: true
         };
 
-        // 転入院枠は病室設定から除外し、中央ステーション右上に固定表示
         let wardRooms = [
             { roomNumber: '205-2', position: 'top', capacity: 4, team: 'blue' },
             { roomNumber: '205-1', position: 'top', capacity: 4, team: 'blue' },
@@ -708,13 +749,13 @@
         ];
 
         let nurses = [
-            { id: 'N1', name: 'チーフ', baseTeam: 'blue', team: 'none', role: 'chief', canAdmit: false, capacity: 'low', personalColor: 'slate', isWorking: true },
-            { id: 'N2', name: '受持A', baseTeam: 'blue', team: 'blue', role: 'leader', canAdmit: true, capacity: 'normal', personalColor: 'red', isWorking: true },
-            { id: 'N3', name: '受持B', baseTeam: 'blue', team: 'blue', role: 'staff', canAdmit: true, capacity: 'normal', personalColor: 'blue', isWorking: true },
-            { id: 'N7', name: '受持C', baseTeam: 'rose', team: 'blue', role: 'staff', canAdmit: true, capacity: 'normal', personalColor: 'green', isWorking: true },
-            { id: 'N4', name: '受持D', baseTeam: 'green', team: 'green', role: 'leader', canAdmit: true, capacity: 'normal', personalColor: 'orange', isWorking: true },
-            { id: 'N5', name: '受持E', baseTeam: 'green', team: 'green', role: 'staff', canAdmit: false, capacity: 'low', personalColor: 'purple', isWorking: true },
-            { id: 'N6', name: '受持F', baseTeam: 'amber', team: 'green', role: 'staff', canAdmit: true, capacity: 'high', personalColor: 'teal', isWorking: true }
+            { id: 'N1', name: 'チーフ', baseTeam: 'blue', team: 'none', role: 'chief', canAdmit: false, capacity: 'low', personalColor: 'slate' },
+            { id: 'N2', name: '受持A', baseTeam: 'blue', team: 'blue', role: 'leader', canAdmit: true, capacity: 'normal', personalColor: 'red' },
+            { id: 'N3', name: '受持B', baseTeam: 'blue', team: 'blue', role: 'staff', canAdmit: true, capacity: 'normal', personalColor: 'blue' },
+            { id: 'N7', name: '受持C', baseTeam: 'rose', team: 'blue', role: 'staff', canAdmit: true, capacity: 'normal', personalColor: 'green' },
+            { id: 'N4', name: '受持D', baseTeam: 'green', team: 'green', role: 'leader', canAdmit: true, capacity: 'normal', personalColor: 'orange' },
+            { id: 'N5', name: '受持E', baseTeam: 'green', team: 'green', role: 'staff', canAdmit: false, capacity: 'low', personalColor: 'purple' },
+            { id: 'N6', name: '受持F', baseTeam: 'amber', team: 'green', role: 'staff', canAdmit: true, capacity: 'high', personalColor: 'teal' }
         ];
 
         let patients = [
@@ -734,8 +775,77 @@
 
         let dragState = { isDown: false, isDragging: false, startX: 0, startY: 0, patientId: null, sourceRoom: null, sourceBed: null, clone: null, el: null };
 
+        // === HELPER: TEAM LOOKUP & COLOR CHANGE ===
+        function getTeamDef(teamId) {
+            return teams.find(t => t.id === teamId) || BASE_FOUR_TEAMS.find(t => t.id === teamId) || BASE_FOUR_TEAMS[0];
+        }
+
+        function changeTeamColor(teamId, paletteItem) {
+            const target = teams.find(t => t.id === teamId);
+            const baseTarget = BASE_FOUR_TEAMS.find(t => t.id === teamId);
+            [target, baseTarget].forEach(obj => {
+                if (obj) {
+                    obj.bg = paletteItem.bg;
+                    obj.text = paletteItem.text;
+                    obj.border = paletteItem.border;
+                    obj.light = paletteItem.light;
+                    obj.dot = paletteItem.dot;
+                    obj.iconColor = paletteItem.iconColor;
+                    obj.colorName = paletteItem.name;
+                    const baseName = obj.baseName || obj.label.split(' ')[0];
+                    obj.baseName = baseName;
+                    obj.label = `${baseName} (${paletteItem.name})`;
+                }
+            });
+            openTeamRosterModal(teamId);
+            renderAll();
+            showToast(`チームカラーを「${paletteItem.name}」に変更しました`);
+        }
+
+        // === HELPER: ADMISSION / DISCHARGE BADGES ===
+        function getAdmitDischargeBadgesHtml(stateObj) {
+            if (!stateObj) return '';
+            let html = '';
+            Object.entries(stateObj).forEach(([key, val]) => {
+                if (typeof val === 'string') {
+                    if (val.includes('入院')) {
+                        html += `<span class="text-[9px] font-black px-1 py-0.2 rounded bg-sky-600 text-white shadow-2xs leading-tight shrink-0" title="入院予定">入</span>`;
+                    }
+                    if (val.includes('退院')) {
+                        html += `<span class="text-[9px] font-black px-1 py-0.2 rounded bg-orange-500 text-white shadow-2xs leading-tight shrink-0" title="退院予定">退</span>`;
+                    }
+                }
+            });
+            return html;
+        }
+
+        function getPatientTransferStatus(p) {
+            let hasAdmit = false;
+            let hasTransferIn = (p.room === '転入院枠');
+            let hasTransferOut = false;
+
+            if (p.state) {
+                Object.entries(p.state).forEach(([key, val]) => {
+                    if (typeof val === 'string') {
+                        if (val.includes('入院')) hasAdmit = true;
+                        if (key === 'transfer' || key.includes('transfer')) {
+                            if (val.includes('受け')) hasTransferIn = true;
+                            if (val.includes('出し')) hasTransferOut = true;
+                        }
+                    }
+                });
+            }
+            return {
+                hasAdmit,
+                hasTransferIn,
+                hasTransferOut,
+                isAdmitOrTransferIn: hasAdmit || hasTransferIn,
+                isAnyAdmitOrTransfer: hasAdmit || hasTransferIn || hasTransferOut
+            };
+        }
+
         // === AUTO LOAD JSON STARTUP CHECK ===
-        const LOCAL_STORAGE_KEY = 'ward_allocator_autosave_v1_3';
+        const LOCAL_STORAGE_KEY = 'ward_allocator_autosave_v1_4';
 
         function applyLoadedData(dataObj) {
             if (dataObj.teams) teams = dataObj.teams;
@@ -743,7 +853,7 @@
             if (dataObj.wardRooms) wardRooms = dataObj.wardRooms;
             if (dataObj.nurses) nurses = dataObj.nurses;
             if (dataObj.patients) patients = dataObj.patients;
-            if (dataObj.allocationRules) allocationRules = dataObj.allocationRules;
+            if (dataObj.allocationRules) Object.assign(allocationRules, dataObj.allocationRules);
             if (dataObj.isChiefSlotVisible !== undefined) isChiefSlotVisible = dataObj.isChiefSlotVisible;
             updatePersonalColors();
             renderAll();
@@ -844,9 +954,7 @@
                             return;
                         }
                     }
-                } catch (e) {
-                    // Fetch fails on file:// protocol due to browser CORS policy; proceed to fallback
-                }
+                } catch (e) {}
             }
 
             try {
@@ -884,6 +992,8 @@
             document.getElementById('ruleMaxPatientsPerRoom').value = allocationRules.maxPatientsPerRoom || 1;
             document.getElementById('ruleTeamPriority').value = allocationRules.teamPriority || 'normal';
             document.getElementById('ruleSharedRoom').value = allocationRules.sharedRoomHandling || 'standard';
+            document.getElementById('ruleLimitAdmitTransferOne').checked = allocationRules.limitAdmitTransferOne !== false;
+            document.getElementById('ruleAllowLeaderAdmitTransfer').checked = allocationRules.allowLeaderAdmitTransfer === true;
             document.getElementById('ruleProtectLowCap').checked = allocationRules.protectLowCap !== false;
             
             toggleMaxPatientsPerRoomContainer();
@@ -900,6 +1010,8 @@
             allocationRules.maxPatientsPerRoom = parseInt(document.getElementById('ruleMaxPatientsPerRoom').value) || 1;
             allocationRules.teamPriority = document.getElementById('ruleTeamPriority').value;
             allocationRules.sharedRoomHandling = document.getElementById('ruleSharedRoom').value;
+            allocationRules.limitAdmitTransferOne = document.getElementById('ruleLimitAdmitTransferOne').checked;
+            allocationRules.allowLeaderAdmitTransfer = document.getElementById('ruleAllowLeaderAdmitTransfer').checked;
             allocationRules.protectLowCap = document.getElementById('ruleProtectLowCap').checked;
 
             saveToLocalStorage();
@@ -923,7 +1035,6 @@
 
         // === COUNTER-CLOCKWISE SORTING ===
         function getSortedPatients() {
-            // 右上から反時計回り: 上段(右→左) → 左段(上→下) → 下段(左→右) → 右段(下→上)
             const topRooms = wardRooms.filter(r => r.position === 'top').reverse();
             const leftRooms = wardRooms.filter(r => r.position === 'left');
             const bottomRooms = wardRooms.filter(r => r.position === 'bottom');
@@ -1102,7 +1213,8 @@
             const teamSelect = document.getElementById('editRoomTeam');
             teamSelect.innerHTML = '';
             BASE_FOUR_TEAMS.forEach(tc => {
-                teamSelect.innerHTML += `<option value="${tc.id}" ${room.team === tc.id ? 'selected' : ''}>${tc.shape} ${tc.label}</option>`;
+                const currentDef = getTeamDef(tc.id);
+                teamSelect.innerHTML += `<option value="${tc.id}" ${room.team === tc.id ? 'selected' : ''}>${currentDef.shape} ${currentDef.label}</option>`;
             });
 
             document.getElementById('roomEditModal').classList.remove('hidden');
@@ -1163,7 +1275,7 @@
             let gridCols = room.capacity === 1 ? 'grid-cols-1' : (room.capacity === 2 ? 'grid-cols-2' : (room.capacity === 6 ? 'grid-cols-3' : 'grid-cols-2'));
             if (isTransfer) gridCols = 'grid-cols-3';
 
-            const teamDef = teams.find(t => t.id === room.team) || BASE_FOUR_TEAMS.find(t => t.id === room.team) || BASE_FOUR_TEAMS[0];
+            const teamDef = getTeamDef(room.team);
             const teamBadge = room.team === 'none' ? '' : `<span class="text-[9px] px-1.5 py-0.5 rounded ${teamDef.bg} ${teamDef.text} shadow-sm flex items-center"><span class="mr-1">${teamDef.shape}</span>${teamDef.label.split(' ')[0]}</span>`;
 
             let bedsHtml = '';
@@ -1178,7 +1290,7 @@
                     let nTeamDef = null;
                     if (nurse) {
                         const displayTeamId = (nurse.role === 'chief' && nurse.baseTeam && nurse.baseTeam !== 'none') ? nurse.baseTeam : nurse.team;
-                        nTeamDef = teams.find(t => t.id === displayTeamId) || BASE_FOUR_TEAMS.find(t => t.id === displayTeamId) || BASE_FOUR_TEAMS[0];
+                        nTeamDef = getTeamDef(displayTeamId);
                     }
 
                     const bg = 'bg-white';
@@ -1189,6 +1301,7 @@
                     
                     const pt = calcPoints(p.state);
                     const ptClass = pt >= 8 ? 'bg-rose-500' : (pt >= 4 ? 'bg-amber-500' : 'bg-emerald-600');
+                    const admitDischargeBadges = getAdmitDischargeBadgesHtml(p.state);
 
                     const nameTextSize = isTransfer ? 'text-[10px]' : 'text-xs';
                     const ptTextSize = isTransfer ? 'text-[8px] px-1 py-0.5' : 'text-[9px] px-1 py-0.5';
@@ -1202,8 +1315,9 @@
                                 <span class="font-extrabold ${nameTextSize} text-slate-900 leading-tight truncate">${p.name}</span>
                             </div>
                             ${plannedBedHtml}
-                            <div class="flex items-center justify-end mt-auto pt-0.5">
-                                <span class="font-black rounded text-white shadow-sm ${ptClass} ${ptTextSize} leading-none">${pt}pt</span>
+                            <div class="flex items-center justify-between mt-auto pt-0.5">
+                                <div class="flex items-center space-x-0.5">${admitDischargeBadges}</div>
+                                <span class="font-black rounded text-white shadow-sm ${ptClass} ${ptTextSize} leading-none ml-auto">${pt}pt</span>
                             </div>
                         </div>`;
                 } else {
@@ -1244,7 +1358,6 @@
         function renderTransferAdmission() {
             const container = document.getElementById('transferContainer');
             container.innerHTML = '';
-            
             const transferRoom = { roomNumber: '転入院枠', position: 'center', capacity: 3, team: 'none' };
             container.appendChild(createRoomQuad(transferRoom));
         }
@@ -1257,14 +1370,12 @@
             chiefContainer.innerHTML = '';
             teamsContainer.innerHTML = '';
 
-            const workingNurses = nurses.filter(n => n.isWorking !== false);
-
             const createNurseCard = (nurse) => {
                 const assigned = patients.filter(p => p.nurseId === nurse.id);
                 const score = assigned.reduce((sum, p) => sum + calcPoints(p.state), 0);
                 
                 const displayTeamId = (nurse.role === 'chief' && nurse.baseTeam && nurse.baseTeam !== 'none') ? nurse.baseTeam : nurse.team;
-                const tDef = teams.find(t => t.id === displayTeamId) || BASE_FOUR_TEAMS.find(t => t.id === displayTeamId) || BASE_FOUR_TEAMS[0];
+                const tDef = getTeamDef(displayTeamId);
                 const pDef = PERSONAL_COLORS.find(c => c.id === nurse.personalColor) || PERSONAL_COLORS[0];
                 
                 const active = activePaintStaffId === nurse.id;
@@ -1296,7 +1407,7 @@
 
             // 1. Chiefs Column (Left)
             if (isChiefSlotVisible) {
-                const chiefs = workingNurses.filter(n => n.role === 'chief');
+                const chiefs = nurses.filter(n => n.role === 'chief');
                 let chiefHtml = `<div class="flex flex-col items-center bg-white p-3 pt-4 rounded-2xl border border-slate-200 shadow-sm relative w-max mt-3">
                     <div class="absolute top-1 right-2 text-rose-300 hover:text-rose-500 cursor-pointer text-xs" onclick="deleteChiefSlotFromModal()" title="チーフ枠を非表示"><i class="fa-solid fa-xmark"></i></div>
                     <div onclick="openChiefRosterModal()" class="text-[11px] font-black text-slate-800 bg-slate-200 hover:bg-slate-300 px-4 py-1 rounded-full shadow-sm mb-2 cursor-pointer transition active:scale-95 flex items-center absolute -top-3">
@@ -1319,7 +1430,7 @@
             }
 
             // 2. Teams Row (Center)
-            const others = workingNurses.filter(n => n.role !== 'chief');
+            const others = nurses.filter(n => n.role !== 'chief');
             
             teams.filter(t => t.id !== 'none').forEach(tDef => {
                 const teamId = tDef.id;
@@ -1360,9 +1471,7 @@
 
         function deleteChiefSlotFromModal() {
             isChiefSlotVisible = false;
-            
-            const workingNurses = nurses.filter(n => n.isWorking !== false);
-            workingNurses.forEach(n => {
+            nurses.forEach(n => {
                 if (n.role === 'chief') {
                     n.role = 'staff';
                     if (n.baseTeam && teams.some(t => t.id === n.baseTeam)) {
@@ -1384,7 +1493,7 @@
             const thead = document.getElementById('listViewTableHeader');
             const tbody = document.getElementById('listViewTableBody');
             
-            let headHtml = `<th class="p-1.5 w-16">病室-床</th><th class="p-1.5 w-20">患者名</th><th class="p-1.5 w-20">予定ベッド</th><th class="p-1.5 w-16 text-center">担当</th><th class="p-1.5 w-12 text-center text-teal-700">総点</th>`;
+            let headHtml = `<th class="p-1.5 w-16">病室-床</th><th class="p-1.5 w-28">患者名</th><th class="p-1.5 w-20">予定ベッド</th><th class="p-1.5 w-16 text-center">担当</th><th class="p-1.5 w-12 text-center text-teal-700">総点</th>`;
             clinicalWorkloadItems.forEach(item => {
                 headHtml += `<th class="p-1.5 font-semibold text-slate-600 min-w-[100px]"><i class="fa-solid ${item.icon} mr-1 text-[9px]"></i>${item.title}</th>`;
             });
@@ -1397,10 +1506,11 @@
             sortedPatients.forEach(p => {
                 const totalPts = calcPoints(p.state);
                 const ptClass = totalPts >= 8 ? 'text-rose-600' : (totalPts >= 4 ? 'text-amber-600' : 'text-emerald-600');
+                const admitDischargeBadges = getAdmitDischargeBadgesHtml(p.state);
 
                 let nurseSelectHtml = `<select onchange="updatePatientNurseFromList('${p.id}', this.value)" class="w-full border border-slate-300 rounded px-1.5 py-1 text-xs font-bold bg-white focus:outline-none focus:ring-1 focus:ring-teal-500">`;
                 nurseSelectHtml += `<option value="">(未割当)</option>`;
-                nurses.filter(n => n.isWorking !== false).forEach(n => {
+                nurses.forEach(n => {
                     nurseSelectHtml += `<option value="${n.id}" ${n.id === p.nurseId ? 'selected' : ''}>${n.name}</option>`;
                 });
                 nurseSelectHtml += `</select>`;
@@ -1409,7 +1519,12 @@
 
                 let rowHtml = `<tr class="border-b hover:bg-slate-50 transition">
                     <td class="p-1.5 font-mono text-slate-500 text-[10px]">${p.room}-${p.bedIndex + 1}</td>
-                    <td class="p-1.5 font-bold text-slate-900"><input type="text" value="${p.name}" onchange="updatePatientName('${p.id}', this.value)" class="w-full border border-slate-300 rounded px-1 py-1 font-bold text-xs bg-white focus:outline-none"></td>
+                    <td class="p-1.5 font-bold text-slate-900">
+                        <div class="flex items-center space-x-1">
+                            ${admitDischargeBadges}
+                            <input type="text" value="${p.name}" onchange="updatePatientName('${p.id}', this.value)" class="w-full border border-slate-300 rounded px-1 py-1 font-bold text-xs bg-white focus:outline-none">
+                        </div>
+                    </td>
                     <td class="p-1.5 text-center">${plannedBedInput}</td>
                     <td class="p-1.5 text-center">${nurseSelectHtml}</td>
                     <td class="p-1.5 text-center font-black ${ptClass}">${totalPts}</td>
@@ -1660,7 +1775,10 @@
             const tbody = document.getElementById('roomsTableBody'); tbody.innerHTML = '';
             wardRooms.forEach((r, i) => {
                 let teamSelectHtml = `<select onchange="wardRooms[${i}].team=this.value" class="border border-slate-300 rounded p-1 text-[11px] w-full font-bold">`;
-                BASE_FOUR_TEAMS.forEach(tc => { teamSelectHtml += `<option value="${tc.id}" ${r.team === tc.id ? 'selected' : ''}>${tc.shape} ${tc.label}</option>`; });
+                BASE_FOUR_TEAMS.forEach(tc => {
+                    const currentDef = getTeamDef(tc.id);
+                    teamSelectHtml += `<option value="${tc.id}" ${r.team === tc.id ? 'selected' : ''}>${currentDef.shape} ${currentDef.label}</option>`;
+                });
                 teamSelectHtml += `</select>`;
                 tbody.innerHTML += `
                     <tr class="border-b bg-white hover:bg-slate-50">
@@ -1732,7 +1850,9 @@
                 const fallback = TEAM_PRESETS[teams.length % TEAM_PRESETS.length];
                 teams.push({
                     id: `team_${Date.now()}`,
-                    label: `${nextAlphabet}チーム`,
+                    baseName: `${nextAlphabet}チーム`,
+                    label: `${nextAlphabet}チーム (${fallback.colorName})`,
+                    colorName: fallback.colorName,
                     bg: fallback.bg, text: fallback.text, border: fallback.border, light: fallback.light, dot: fallback.dot, iconColor: fallback.iconColor, shape: fallback.shape
                 });
             }
@@ -1782,9 +1902,27 @@
 
         function openTeamRosterModal(teamId) {
             activeEditTeamId = teamId;
-            const tDef = teams.find(t => t.id === teamId) || BASE_FOUR_TEAMS.find(t => t.id === teamId) || teams[0];
-            document.getElementById('teamRosterModalTitle').innerHTML = `<div class="flex items-center space-x-1.5"><div class="flex items-center justify-center w-5 h-5 rounded-full border border-white/60 shadow-sm ${tDef.bg} text-[10px] text-white font-black">${tDef.shape}</div><span>${tDef.label.split(' ')[0]} メンバー</span></div>`;
+            const tDef = getTeamDef(teamId);
+            document.getElementById('teamRosterModalTitle').innerHTML = `<div class="flex items-center space-x-1.5"><div class="flex items-center justify-center w-5 h-5 rounded-full border border-white/60 shadow-sm ${tDef.bg} text-[10px] text-white font-black">${tDef.shape}</div><span>${tDef.label} メンバー</span></div>`;
             
+            // Team Color Palette
+            const colorSelectorContainer = document.getElementById('teamColorSelectorContainer');
+            const colorPaletteEl = document.getElementById('teamColorPalette');
+            if (colorSelectorContainer && colorPaletteEl) {
+                colorSelectorContainer.classList.remove('hidden');
+                colorPaletteEl.innerHTML = '';
+                TEAM_COLOR_PALETTE.forEach(pItem => {
+                    const isSelected = tDef.bg === pItem.bg;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `w-6 h-6 rounded-full ${pItem.bg} flex items-center justify-center text-white text-[10px] font-black shadow-sm transition transform hover:scale-110 ${isSelected ? 'ring-2 ring-offset-1 ring-slate-900 scale-110' : 'opacity-80 hover:opacity-100'}`;
+                    btn.title = pItem.name;
+                    btn.innerHTML = isSelected ? '<i class="fa-solid fa-check"></i>' : '';
+                    btn.onclick = () => changeTeamColor(teamId, pItem);
+                    colorPaletteEl.appendChild(btn);
+                });
+            }
+
             const delBtn = document.getElementById('btnDeleteActiveTeam');
             if (delBtn) {
                 delBtn.classList.remove('hidden');
@@ -1792,19 +1930,19 @@
                 delBtn.innerHTML = '<i class="fa-solid fa-trash-can mr-1"></i>このチームを削除';
             }
 
-            const eligibleNurses = nurses.filter(n => n.role !== 'chief' && n.isWorking !== false);
+            const eligibleNurses = nurses.filter(n => n.role !== 'chief');
             const listContainer = document.getElementById('teamRosterList');
             listContainer.innerHTML = '<p class="text-[10px] text-slate-500 mb-2">本日勤務するスタッフにチェックを入れ、リーダーを選択してください。</p>';
             
             eligibleNurses.forEach(n => {
                 const isMember = n.team === teamId;
                 const isLeader = isMember && n.role === 'leader';
-                const baseTDef = BASE_FOUR_TEAMS.find(t => t.id === (n.baseTeam || n.team)) || BASE_FOUR_TEAMS[0];
+                const baseTDef = getTeamDef(n.baseTeam || n.team);
                 const baseTeamBadge = (!n.baseTeam || n.baseTeam === 'none') 
                     ? `<span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-300 mr-1 text-[8px] flex items-center justify-center font-black text-white">-</span>` 
                     : `<span class="inline-block w-2.5 h-2.5 rounded-full ${baseTDef.bg} mr-1 shadow-2xs text-[8px] flex items-center justify-center font-black text-white">${baseTDef.shape}</span>`;
                 const currentAssignText = (n.team && n.team !== 'none' && n.team !== teamId) 
-                    ? `<span class="text-[9px] text-amber-600 font-bold ml-1">[現在:${(teams.find(t=>t.id===n.team)||BASE_FOUR_TEAMS[0]).label.split(' ')[0]}]</span>` 
+                    ? `<span class="text-[9px] text-amber-600 font-bold ml-1">[現在:${getTeamDef(n.team).label.split(' ')[0]}]</span>` 
                     : '';
                 
                 listContainer.innerHTML += `
@@ -1840,7 +1978,7 @@
         }
 
         function saveTeamRoster() {
-            const eligibleNurses = nurses.filter(n => n.role !== 'chief' && n.isWorking !== false);
+            const eligibleNurses = nurses.filter(n => n.role !== 'chief');
             const leaderRad = document.querySelector('input[name="teamLeader"]:checked');
             const leaderId = leaderRad ? leaderRad.value : null;
             
@@ -1864,6 +2002,9 @@
             activeEditTeamId = null;
             document.getElementById('teamRosterModalTitle').innerHTML = `<div class="flex items-center space-x-1.5"><i class="fa-solid fa-crown text-amber-400"></i><span>本日のチーフ選択</span></div>`;
             
+            const colorSelectorContainer = document.getElementById('teamColorSelectorContainer');
+            if (colorSelectorContainer) colorSelectorContainer.classList.add('hidden');
+
             const delBtn = document.getElementById('btnDeleteActiveTeam');
             if (delBtn) {
                 delBtn.classList.remove('hidden');
@@ -1871,13 +2012,12 @@
                 delBtn.innerHTML = '<i class="fa-solid fa-trash-can mr-1"></i>チーフ枠を非表示';
             }
 
-            const workingNurses = nurses.filter(n => n.isWorking !== false);
             const listContainer = document.getElementById('teamRosterList');
             listContainer.innerHTML = '<p class="text-[10px] text-slate-500 mb-2">本日チーフを担当するスタッフをチェックしてください。</p>';
             
-            workingNurses.forEach(n => {
+            nurses.forEach(n => {
                 const isChief = n.role === 'chief';
-                const baseTDef = BASE_FOUR_TEAMS.find(t => t.id === (n.baseTeam || n.team)) || BASE_FOUR_TEAMS[0];
+                const baseTDef = getTeamDef(n.baseTeam || n.team);
                 const teamBadge = (!n.baseTeam || n.baseTeam === 'none') 
                     ? `<span class="inline-block w-2.5 h-2.5 rounded-full bg-slate-300 mr-1 text-[8px] flex items-center justify-center font-black text-white">-</span>` 
                     : `<span class="inline-block w-2.5 h-2.5 rounded-full ${baseTDef.bg} mr-1 text-[8px] flex items-center justify-center font-black text-white">${baseTDef.shape}</span>`;
@@ -1898,8 +2038,7 @@
         }
 
         function saveChiefRoster() {
-            const workingNurses = nurses.filter(n => n.isWorking !== false);
-            workingNurses.forEach(n => {
+            nurses.forEach(n => {
                 const chk = document.getElementById(`chk_chief_${n.id}`);
                 if (chk) {
                     if (chk.checked) {
@@ -1931,19 +2070,20 @@
                 if (!n.baseTeam) n.baseTeam = n.team || 'none';
                 
                 let teamSelect = `<select onchange="updateStaffBaseTeam(${i}, this.value)" class="border border-slate-300 rounded p-1 text-[11px] w-full font-bold">`;
-                BASE_FOUR_TEAMS.forEach(tc => { teamSelect += `<option value="${tc.id}" ${n.baseTeam === tc.id ? 'selected' : ''}>${tc.shape} ${tc.label}</option>`; });
+                BASE_FOUR_TEAMS.forEach(tc => {
+                    const currentDef = getTeamDef(tc.id);
+                    teamSelect += `<option value="${tc.id}" ${n.baseTeam === tc.id ? 'selected' : ''}>${currentDef.shape} ${currentDef.label}</option>`;
+                });
                 teamSelect += `</select>`;
                 
                 let admitCheck = `<input type="checkbox" onchange="nurses[${i}].canAdmit=this.checked" ${n.canAdmit ? 'checked' : ''} class="w-3.5 h-3.5 text-teal-600 rounded">`;
-                let workingCheck = `<input type="checkbox" onchange="toggleStaffWorking(${i}, this.checked)" ${n.isWorking !== false ? 'checked' : ''} class="w-3.5 h-3.5 text-teal-600 rounded">`;
                 let capSelect = `<select onchange="nurses[${i}].capacity=this.value" class="border border-slate-300 rounded p-1 text-[11px] w-full"><option value="low" ${n.capacity === 'low' ? 'selected' : ''}>低め</option><option value="normal" ${n.capacity === 'normal' ? 'selected' : ''}>通常</option><option value="high" ${n.capacity === 'high' ? 'selected' : ''}>高め</option></select>`;
                 
                 tbody.innerHTML += `<tr class="border-b bg-white hover:bg-slate-50">
-                    <td class="p-1.5"><input type="text" value="${n.name}" onchange="nurses[${i}].name=this.value" class="w-20 border border-slate-300 rounded px-1.5 py-1 font-bold text-xs"></td>
-                    <td class="p-1.5 text-center">${workingCheck}</td>
-                    <td class="p-1.5 w-32">${teamSelect}</td>
-                    <td class="p-1.5 text-center w-14">${admitCheck}</td>
-                    <td class="p-1.5 w-20">${capSelect}</td>
+                    <td class="p-1.5"><input type="text" value="${n.name}" onchange="nurses[${i}].name=this.value" class="w-24 border border-slate-300 rounded px-1.5 py-1 font-bold text-xs"></td>
+                    <td class="p-1.5 w-36">${teamSelect}</td>
+                    <td class="p-1.5 text-center w-16">${admitCheck}</td>
+                    <td class="p-1.5 w-24">${capSelect}</td>
                     <td class="p-1.5 text-right"><button onclick="requestDelStaff(${i})" class="text-rose-500 hover:text-rose-700 p-1"><i class="fa-solid fa-trash-can"></i></button></td>
                 </tr>`;
             });
@@ -1958,18 +2098,9 @@
         }
 
         function addNewStaff() { 
-            nurses.push({ id: 'N' + Date.now(), name: '新規', baseTeam: 'blue', team: 'blue', role: 'staff', canAdmit: true, capacity: 'normal', isWorking: true }); 
+            nurses.push({ id: 'N' + Date.now(), name: '新規', baseTeam: 'blue', team: 'blue', role: 'staff', canAdmit: true, capacity: 'normal' }); 
             updatePersonalColors();
             renderStaffTable(); 
-        }
-        
-        function toggleStaffWorking(idx, isWorking) {
-            nurses[idx].isWorking = isWorking;
-            if (!isWorking) {
-                const nId = nurses[idx].id;
-                patients.forEach(p => { if (p.nurseId === nId) p.nurseId = null; });
-                if (activePaintStaffId === nId) clearActivePaintStaff();
-            }
         }
 
         function requestDelStaff(idx) {
@@ -1985,9 +2116,9 @@
 
         // === JSON & CSV EXPORT / IMPORT ===
         function exportStaffCsv() {
-            let csv = '\uFEFFID,氏名,チーム,役割(chief/leader/staff),入院対応(true/false),負荷(low/normal/high),出勤(true/false)\r\n';
+            let csv = '\uFEFFID,氏名,チーム,役割(chief/leader/staff),入院対応(true/false),負荷(low/normal/high)\r\n';
             nurses.forEach(n => {
-                csv += `"${n.id}","${n.name}","${n.baseTeam || 'none'}","${n.role}",${n.canAdmit},"${n.capacity}",${n.isWorking !== false}\r\n`;
+                csv += `"${n.id}","${n.name}","${n.baseTeam || 'none'}","${n.role}",${n.canAdmit},"${n.capacity}"\r\n`;
             });
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
@@ -2011,14 +2142,13 @@
                         if (idx === 0 || !line.trim()) return;
                         
                         const cols = line.split(',').map(c => c.trim().replace(/^["']|["']$/g, ''));
-                        if (cols.length >= 7) {
+                        if (cols.length >= 6) {
                             const id = cols[0] || ('N' + Date.now() + Math.floor(Math.random() * 1000));
                             const name = cols[1];
                             const baseTeam = cols[2];
                             const role = cols[3];
                             const canAdmit = cols[4] === 'true';
                             const capacity = cols[5];
-                            const isWorking = cols[6] === 'true';
 
                             const existingNurse = nurses.find(n => n.id === id);
                             if (existingNurse) {
@@ -2027,12 +2157,11 @@
                                 existingNurse.role = role;
                                 existingNurse.canAdmit = canAdmit;
                                 existingNurse.capacity = capacity;
-                                existingNurse.isWorking = isWorking;
                                 if (role !== 'chief' && teams.some(t => t.id === baseTeam)) {
                                     existingNurse.team = baseTeam;
                                 }
                             } else {
-                                nurses.push({ id, name, baseTeam, team: baseTeam, role, canAdmit, capacity, isWorking });
+                                nurses.push({ id, name, baseTeam, team: baseTeam, role, canAdmit, capacity });
                             }
                             importedCount++;
                         }
@@ -2085,10 +2214,8 @@
         function triggerAutoAllocation() {
             patients.forEach(p => p.nurseId = null); // Reset
 
-            // 本日マップに設定されている稼働チームに所属するスタッフ、および表示中のチーフのみを配分対象とする
             const activeTeamIds = teams.filter(t => t.id !== 'none').map(t => t.id);
             let allocatableNurses = nurses.filter(n => {
-                if (n.isWorking === false) return false;
                 if (n.role === 'chief') return isChiefSlotVisible;
                 return activeTeamIds.includes(n.team);
             });
@@ -2102,21 +2229,26 @@
             let nWork = {}; 
             let nHeadcount = {};
             let nRoomCount = {}; // { nurseId: { roomId: count } }
+            let nAdmitTransferInCount = {}; // { nurseId: count }
             
             allocatableNurses.forEach(n => {
                 nWork[n.id] = 0;
                 nHeadcount[n.id] = 0;
                 nRoomCount[n.id] = {};
+                nAdmitTransferInCount[n.id] = 0;
+            });
+
+            // Sort patients: prioritize admission/transfer-in patients first so they are distributed evenly (max 1 per nurse)
+            let sorted = [...patients].sort((a, b) => {
+                const stA = getPatientTransferStatus(a).isAdmitOrTransferIn ? 1 : 0;
+                const stB = getPatientTransferStatus(b).isAdmitOrTransferIn ? 1 : 0;
+                if (stA !== stB) return stB - stA;
+                return calcPoints(b.state) - calcPoints(a.state);
             });
             
-            const admitItemId = clinicalWorkloadItems.find(i => i.title.includes('入'))?.id || 'admission';
-
-            // Sort patients by acuity
-            let sorted = [...patients].sort((a,b) => calcPoints(b.state) - calcPoints(a.state));
-            
             sorted.forEach(p => {
-                const needsAdmission = p.state[admitItemId] && p.state[admitItemId].includes('あり');
-                let candidates = allocatableNurses.filter(n => needsAdmission ? n.canAdmit : true);
+                const pStatus = getPatientTransferStatus(p);
+                let candidates = allocatableNurses.filter(n => pStatus.hasAdmit ? n.canAdmit : true);
                 if (candidates.length === 0) candidates = allocatableNurses;
 
                 let best = null;
@@ -2124,6 +2256,7 @@
 
                 candidates.forEach(n => {
                     const isChief = n.role === 'chief';
+                    const isLeader = n.role === 'leader';
                     let score = 0;
 
                     // 1. Balance Priority Rule
@@ -2133,7 +2266,7 @@
                         score += (nWork[n.id] * 100) + nHeadcount[n.id];
                     }
 
-                    // チーフは通常スタッフより優先度を下げて軽めに受け持つためのベース調整
+                    // Chief base offset
                     if (isChief) {
                         score += 80;
                     }
@@ -2141,7 +2274,7 @@
                     // Room definition
                     const roomDef = wardRooms.find(r => r.roomNumber === p.room) || (p.room === '転入院枠' ? { roomNumber: '転入院枠', capacity: 3, team: 'none' } : null);
                     
-                    // 2. Team Color Rule (チーフはチーム問わず受け持ち可能)
+                    // 2. Team Color Rule (Chief is cross-team)
                     if (!isChief && roomDef && roomDef.team !== 'none' && roomDef.team !== n.team) {
                         if (allocationRules.teamPriority === 'strict') return; // strictly skip
                         score += allocationRules.teamPriority === 'high' ? 5000 : 300;
@@ -2169,16 +2302,28 @@
                         }
                     }
 
-                    // 5. Low Capacity Protection Rule & Chief Light Load Protection
+                    // 5. Limit Admission / Transfer-in to 1 per nurse in principle
+                    if (allocationRules.limitAdmitTransferOne !== false && pStatus.isAdmitOrTransferIn) {
+                        if (nAdmitTransferInCount[n.id] >= 1) {
+                            score += 4000 * nAdmitTransferInCount[n.id];
+                        }
+                    }
+
+                    // 6. Leader Admission / Transfer-in / Transfer-out permission
+                    if (isLeader && allocationRules.allowLeaderAdmitTransfer === false && pStatus.isAnyAdmitOrTransfer) {
+                        score += 4500;
+                    }
+
+                    // 7. Low Capacity Protection Rule & Chief Light Load Protection
                     let pAcuity = calcPoints(p.state);
                     if (allocationRules.protectLowCap && n.capacity === 'low' && pAcuity >= 6) {
                         score += 3000;
                     }
                     if (isChief && pAcuity >= 6) {
-                        score += 2000; // チーフは高負荷（6pt以上）の患者を避け、軽めの患者を優先
+                        score += 2000;
                     }
 
-                    // Capacity general multiplier (チーフは負荷係数を高くして通常スタッフより軽めに配分)
+                    // Capacity general multiplier
                     let capMultiplier = isChief ? 2.0 : (n.capacity === 'high' ? 0.8 : (n.capacity === 'low' ? 1.3 : 1.0));
                     score = score * capMultiplier;
 
@@ -2190,6 +2335,9 @@
                     nWork[best] += calcPoints(p.state);
                     nHeadcount[best]++;
                     nRoomCount[best][p.room] = (nRoomCount[best][p.room] || 0) + 1;
+                    if (pStatus.isAdmitOrTransferIn) {
+                        nAdmitTransferInCount[best] = (nAdmitTransferInCount[best] || 0) + 1;
+                    }
                 }
             });
             renderAll();
