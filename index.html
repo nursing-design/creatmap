@@ -81,6 +81,7 @@
                         <button onclick="openScoringSettingsModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition border-t border-slate-50"><i class="fa-solid fa-sliders text-amber-600 w-5"></i>負荷点数マスタ</button>
                         <button onclick="openWardLayoutModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition border-t border-slate-50"><i class="fa-solid fa-door-open text-indigo-600 w-5"></i>病室配置設定</button>
                         <button onclick="openStaffSettingsModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition border-t border-slate-50"><i class="fa-solid fa-users-gear text-blue-600 w-5"></i>スタッフ設定</button>
+                        <button onclick="openLearningModal(); closeSettingsMenu();" class="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center transition border-t border-slate-50"><i class="fa-solid fa-brain text-violet-600 w-5"></i>学習・負荷自動調整</button>
                     </div>
                 </div>
                 
@@ -102,6 +103,10 @@
                 <button onclick="triggerAutoAllocation()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-black rounded-xl shadow-md shadow-teal-600/20 flex items-center space-x-1 active:scale-95 transition">
                     <i class="fa-solid fa-wand-magic-sparkles"></i>
                     <span>自動配分</span>
+                </button>
+                <button id="btnLearnFeedback" onclick="learnFromManualEdits()" class="px-2.5 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-black rounded-xl shadow-md shadow-violet-600/20 flex items-center space-x-1 active:scale-95 transition" title="自動配分後の手動修正を学習し、負荷ポイントと配分精度を自動調整します">
+                    <i class="fa-solid fa-brain"></i>
+                    <span>修正を学習</span>
                 </button>
             </div>
         </header>
@@ -552,6 +557,7 @@
                     <h4 class="font-bold text-slate-900 border-b border-slate-300 pb-1 mb-1.5"><i class="fa-solid fa-wand-magic-sparkles text-amber-500 mr-1.5"></i>自動配分とルール設定</h4>
                     <ul class="list-disc list-inside space-y-1 ml-1 text-[11px] sm:text-xs">
                         <li>右上の「自動配分」ボタンを押すと、本日のチームに設定されたスタッフ（およびチーフ）に対して、負荷点数や基本ルールに基づき自動的に担当を割り当てます。</li>
+                        <li>自動配分後に手動で担当を修正し、<strong>「修正を学習」</strong>ボタンを押すと、修正傾向を学習して負荷ポイントの自動調整や次回配分の最適化を行います。</li>
                         <li>「設定」＞「配分ルール設定」から、入院・転入原則1人制限、リーダーの入退院・転棟許可の有無、負荷優先/人数優先などを設定できます。</li>
                     </ul>
                 </section>
@@ -577,6 +583,74 @@
             </div>
             <div class="p-2.5 border-t bg-white flex justify-end">
                 <button onclick="closeHelpModal()" class="px-4 py-1.5 bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md transition">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Learning & Auto-Adjustment Modal -->
+    <div id="learningModal" class="fixed inset-0 bg-black/40 modal-blur z-50 hidden flex items-center justify-center p-3">
+        <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-violet-900 text-white p-3 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-sm"><i class="fa-solid fa-brain text-violet-300 mr-1.5"></i>学習データ・負荷ポイント自動調整</h3>
+                    <p class="text-[10px] text-violet-200 mt-0.5">手動修正の傾向から負荷点数と配分バランスを自動で最適化します</p>
+                </div>
+                <button onclick="closeLearningModal()" class="w-7 h-7 rounded-full bg-violet-800 hover:bg-violet-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 overflow-y-auto flex-1 bg-slate-50 space-y-3.5 text-xs">
+                
+                <!-- Summary & Toggles -->
+                <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span class="font-bold text-slate-800">累計学習回数</span>
+                        <span id="learningHistoryCountBadge" class="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 font-black">0回</span>
+                    </div>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <div>
+                            <span class="block font-bold text-slate-800">学習結果を自動配分に反映する</span>
+                            <span class="block text-[10px] text-slate-500">スタッフごとの負担傾向・部屋の相性を次回以降の自動配分に活かします</span>
+                        </div>
+                        <input type="checkbox" id="chkLearningEnabled" onchange="toggleLearningOption('enabled', this.checked)" class="w-4 h-4 accent-violet-600 rounded">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer pt-1.5 border-t border-slate-100">
+                        <div>
+                            <span class="block font-bold text-slate-800">負荷ポイントを自動調整する（精度向上）</span>
+                            <span class="block text-[10px] text-slate-500">手動で負荷分散されやすい項目の点数を自動で +1pt / -1pt 微調整します</span>
+                        </div>
+                        <input type="checkbox" id="chkAutoApplyPoints" onchange="toggleLearningOption('autoApplyPoints', this.checked)" class="w-4 h-4 accent-violet-600 rounded">
+                    </label>
+                </div>
+
+                <!-- Latest Learning Report -->
+                <div id="latestLearningReportBox" class="hidden bg-violet-50 border border-violet-200 rounded-xl p-3 space-y-1.5">
+                    <div class="font-black text-violet-900 flex items-center"><i class="fa-solid fa-sparkles text-violet-600 mr-1.5"></i>今回の学習・自動調整レポート</div>
+                    <div id="latestLearningReportContent" class="text-[11px] text-violet-900 space-y-1"></div>
+                </div>
+
+                <!-- Point Adjustment History / Suggestions -->
+                <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800"><i class="fa-solid fa-sliders text-amber-600 mr-1"></i>負荷ポイントの自動調整履歴・傾向</span>
+                        <span class="text-[10px] text-slate-400">しきい値到達で自動調整</span>
+                    </div>
+                    <div id="learningPointAdjustmentsList" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+                </div>
+
+                <!-- Nurse Load Modifiers -->
+                <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800"><i class="fa-solid fa-user-nurse text-teal-600 mr-1"></i>スタッフ別の学習補正係数</span>
+                        <span class="text-[10px] text-slate-400">1.00が標準（大きいほど軽めに配分）</span>
+                    </div>
+                    <div id="learningNurseModifiersList" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
+                </div>
+
+            </div>
+            <div class="p-2.5 border-t bg-white flex items-center justify-between">
+                <button onclick="resetLearningData()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-[11px] rounded-xl transition">
+                    <i class="fa-solid fa-rotate-left mr-1"></i>学習データをリセット
+                </button>
+                <button onclick="closeLearningModal()" class="px-4 py-1.5 bg-violet-700 hover:bg-violet-800 text-white font-bold text-xs rounded-xl shadow-md transition">閉じる</button>
             </div>
         </div>
     </div>
@@ -773,6 +847,17 @@
         let tempState = {};
         let currentViewMode = 'map';
 
+        let learningData = {
+            enabled: true,
+            autoApplyPoints: true,
+            historyCount: 0,
+            nurseModifiers: {},      // { [nurseId]: number } (1.0 = normal, >1.0 = lighter load, <1.0 = heavier load)
+            roomAffinities: {},      // { [nurseId]: { [roomNumber]: number } }
+            itemPressures: {},       // { ["itemId::label"]: number } (+ = underestimated, - = overestimated)
+            pointAdjustHistory: []   // [{ date, itemId, itemTitle, label, oldPt, newPt, delta, reason }]
+        };
+        let lastAutoAllocation = null; // { assignments: { [patientId]: nurseId }, nurseWork: { [nurseId]: number } }
+
         let dragState = { isDown: false, isDragging: false, startX: 0, startY: 0, patientId: null, sourceRoom: null, sourceBed: null, clone: null, el: null };
 
         // === HELPER: TEAM LOOKUP & COLOR CHANGE ===
@@ -855,13 +940,24 @@
             if (dataObj.patients) patients = dataObj.patients;
             if (dataObj.allocationRules) Object.assign(allocationRules, dataObj.allocationRules);
             if (dataObj.isChiefSlotVisible !== undefined) isChiefSlotVisible = dataObj.isChiefSlotVisible;
+            if (dataObj.learningData) {
+                learningData = {
+                    enabled: dataObj.learningData.enabled !== false,
+                    autoApplyPoints: dataObj.learningData.autoApplyPoints !== false,
+                    historyCount: dataObj.learningData.historyCount || 0,
+                    nurseModifiers: dataObj.learningData.nurseModifiers || {},
+                    roomAffinities: dataObj.learningData.roomAffinities || {},
+                    itemPressures: dataObj.learningData.itemPressures || {},
+                    pointAdjustHistory: dataObj.learningData.pointAdjustHistory || []
+                };
+            }
             updatePersonalColors();
             renderAll();
         }
 
         function saveToLocalStorage() {
             try {
-                const dataObj = { teams, clinicalWorkloadItems, wardRooms, nurses, patients, allocationRules, isChiefSlotVisible, savedAt: new Date().toLocaleString('ja-JP') };
+                const dataObj = { teams, clinicalWorkloadItems, wardRooms, nurses, patients, allocationRules, isChiefSlotVisible, learningData, savedAt: new Date().toLocaleString('ja-JP') };
                 localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(dataObj));
             } catch (e) {
                 console.warn('LocalStorage save failed:', e);
@@ -1190,12 +1286,39 @@
         }
 
         function promptNewPatient(room, bed) {
-            showCustomPrompt(`${room} に新しく登録する患者氏名:`, "新患", (name) => {
+            const bedLabel = getBedNumberLabel(room, bed);
+            showCustomPrompt(`${room} (${bedLabel}番ベッド) に新しく登録する患者氏名:`, "新患", (name) => {
                 if (!name || !name.trim()) return;
                 patients.push({ id: 'P' + Date.now(), room: room, bedIndex: bed, name: name.trim(), state: {}, nurseId: activePaintStaffId || null, plannedBed: '' });
                 renderAll();
                 showToast('患者を登録しました');
             });
+        }
+
+        // === BED NUMBER & ORDER HELPERS ===
+        function getBedNumberLabel(roomNumber, bedIndex) {
+            if (roomNumber === '転入院枠' || roomNumber === '転入院') {
+                return bedIndex + 1;
+            }
+            const room = wardRooms.find(r => r.roomNumber === roomNumber);
+            const cap = room ? room.capacity : 4;
+            if (cap === 6) {
+                return bedIndex + 1; // 6人部屋: 1, 2, 3, 4, 5, 6
+            }
+            // 4人部屋以下: 1, 2, 3, 5
+            const labels = [1, 2, 3, 5];
+            return labels[bedIndex] !== undefined ? labels[bedIndex] : (bedIndex + 1);
+        }
+
+        function getRoomBedDisplayOrder(capacity, isTransfer) {
+            if (isTransfer) {
+                return Array.from({ length: capacity }, (_, i) => i);
+            }
+            if (capacity === 1) return [0];
+            if (capacity === 2) return [1, 0]; // 左:2, 右:1
+            if (capacity === 4) return [2, 1, 3, 0]; // 上段:3,2 / 下段:5,1（右下から反時計回り）
+            if (capacity === 6) return [3, 2, 1, 4, 5, 0]; // 上段:4,3,2 / 下段:5,6,1（右下から反時計回り）
+            return Array.from({ length: capacity }, (_, i) => i);
         }
 
         // === ROOM EDIT MODAL ===
@@ -1279,9 +1402,12 @@
             const teamBadge = room.team === 'none' ? '' : `<span class="text-[9px] px-1.5 py-0.5 rounded ${teamDef.bg} ${teamDef.text} shadow-sm flex items-center"><span class="mr-1">${teamDef.shape}</span>${teamDef.label.split(' ')[0]}</span>`;
 
             let bedsHtml = '';
-            for (let i = 0; i < room.capacity; i++) {
+            const bedOrder = getRoomBedDisplayOrder(room.capacity, isTransfer);
+            for (const i of bedOrder) {
                 const p = patients.find(p => p.room === room.roomNumber && p.bedIndex === i);
+                const bedLabel = getBedNumberLabel(room.roomNumber, i);
                 const baseCellClass = isTransfer ? 'h-[52px] p-1' : 'h-[68px] p-1.5';
+                const bedNumBadge = isTransfer ? '' : `<span class="absolute top-0.5 right-1 text-[9px] font-mono font-bold text-slate-400 leading-none pointer-events-none">${bedLabel}</span>`;
 
                 if (p) {
                     const nurse = nurses.find(n => n.id === p.nurseId);
@@ -1310,7 +1436,8 @@
                     bedsHtml += `
                         <div data-room="${room.roomNumber}" data-bed="${i}" onpointerdown="onBedPointerDown(event, '${room.roomNumber}', ${i}, '${p.id}')" onpointermove="onBedPointerMove(event)" onpointerup="onBedPointerUp(event)"
                              class="bed-cell ${baseCellClass} flex flex-col justify-between cursor-pointer ${bg} hover:brightness-95 relative border border-slate-300">
-                            <div class="flex items-center space-x-1 overflow-hidden">
+                            ${bedNumBadge}
+                            <div class="flex items-center space-x-1 overflow-hidden ${isTransfer ? '' : 'pr-2.5'}">
                                 ${circle}
                                 <span class="font-extrabold ${nameTextSize} text-slate-900 leading-tight truncate">${p.name}</span>
                             </div>
@@ -1323,7 +1450,8 @@
                 } else {
                     bedsHtml += `
                         <div data-room="${room.roomNumber}" data-bed="${i}" onpointerdown="onBedPointerDown(event, '${room.roomNumber}', ${i}, 'null')" onpointermove="onBedPointerMove(event)" onpointerup="onBedPointerUp(event)"
-                             class="bed-cell ${baseCellClass} flex flex-col items-center justify-center cursor-pointer bg-slate-50 text-slate-400 border border-slate-300 hover:bg-teal-50">
+                             class="bed-cell ${baseCellClass} flex flex-col items-center justify-center cursor-pointer bg-slate-50 text-slate-400 border border-slate-300 hover:bg-teal-50 relative">
+                            ${bedNumBadge}
                             <i class="fa-solid fa-plus text-[9px] opacity-50 mb-0.5"></i>
                             <span class="text-[8px] font-bold">空床</span>
                         </div>`;
@@ -1518,7 +1646,7 @@
                 let plannedBedInput = p.room === '転入院枠' ? `<input type="text" value="${p.plannedBed || ''}" onchange="updatePatientPlannedBed('${p.id}', this.value)" placeholder="例: 201-1" class="w-16 border border-slate-300 rounded px-1.5 py-1 font-bold text-[10px] focus:outline-none focus:ring-1 focus:ring-teal-400 bg-white">` : '<span class="text-[10px] text-slate-300">-</span>';
 
                 let rowHtml = `<tr class="border-b hover:bg-slate-50 transition">
-                    <td class="p-1.5 font-mono text-slate-500 text-[10px]">${p.room}-${p.bedIndex + 1}</td>
+                    <td class="p-1.5 font-mono text-slate-500 text-[10px]">${p.room}-${getBedNumberLabel(p.room, p.bedIndex)}</td>
                     <td class="p-1.5 font-bold text-slate-900">
                         <div class="flex items-center space-x-1">
                             ${admitDischargeBadges}
@@ -1601,7 +1729,7 @@
             activePopoverPatientId = patientId;
             tempState = JSON.parse(JSON.stringify(p.state || {}));
             const nurse = nurses.find(n => n.id === p.nurseId);
-            document.getElementById('popoverPatientRoomBadge').textContent = `${p.room} (ベッド${p.bedIndex + 1})`;
+            document.getElementById('popoverPatientRoomBadge').textContent = `${p.room} (ベッド${getBedNumberLabel(p.room, p.bedIndex)})`;
             document.getElementById('popoverPatientName').textContent = p.name;
             document.getElementById('popoverPatientAssignedStaff').textContent = nurse ? `担当: ${nurse.name}` : '担当: 未割当';
             
@@ -2180,7 +2308,7 @@
 
         function exportData() {
             saveToLocalStorage();
-            const dataObj = { teams, clinicalWorkloadItems, wardRooms, nurses, patients, allocationRules, isChiefSlotVisible, savedAt: new Date().toLocaleString('ja-JP') };
+            const dataObj = { teams, clinicalWorkloadItems, wardRooms, nurses, patients, allocationRules, isChiefSlotVisible, learningData, savedAt: new Date().toLocaleString('ja-JP') };
             const dataStr = JSON.stringify(dataObj, null, 2);
             const blob = new Blob([dataStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -2323,8 +2451,16 @@
                         score += 2000;
                     }
 
-                    // Capacity general multiplier
+                    // 8. Learned Room Affinity Bonus
+                    if (learningData.enabled && learningData.roomAffinities[n.id] && learningData.roomAffinities[n.id][p.room]) {
+                        score -= Math.min(learningData.roomAffinities[n.id][p.room], 5) * 25;
+                    }
+
+                    // Capacity general multiplier + Learned Nurse Modifier
                     let capMultiplier = isChief ? 2.0 : (n.capacity === 'high' ? 0.8 : (n.capacity === 'low' ? 1.3 : 1.0));
+                    if (learningData.enabled && learningData.nurseModifiers[n.id]) {
+                        capMultiplier = capMultiplier * learningData.nurseModifiers[n.id];
+                    }
                     score = score * capMultiplier;
 
                     if (score < minScore) { minScore = score; best = n.id; }
@@ -2340,8 +2476,355 @@
                     }
                 }
             });
+
+            // Save snapshot for subsequent manual-edit learning
+            const snapshotAssignments = {};
+            patients.forEach(p => { snapshotAssignments[p.id] = p.nurseId; });
+            lastAutoAllocation = {
+                assignments: snapshotAssignments,
+                nurseWork: { ...nWork }
+            };
+            updateLearnButtonState();
+
             renderAll();
-            showToast("自動配分を完了しました（設定したルールに基づき最適化しました）");
+            showToast(learningData.enabled && learningData.historyCount > 0
+                ? `学習データ(計${learningData.historyCount}回)を反映して自動配分しました`
+                : "自動配分を完了しました（修正後に「修正を学習」で精度向上できます）");
+        }
+
+        // === LEARNING & AUTO POINT ADJUSTMENT ENGINE ===
+        function updateLearnButtonState() {
+            const btn = document.getElementById('btnLearnFeedback');
+            if (!btn) return;
+            if (lastAutoAllocation) {
+                btn.classList.add('ring-2', 'ring-violet-300');
+            } else {
+                btn.classList.remove('ring-2', 'ring-violet-300');
+            }
+        }
+
+        function learnFromManualEdits() {
+            if (!lastAutoAllocation) {
+                showCustomAlert('先に「自動配分」を実行し、必要に応じて手動で担当を修正してから「修正を学習」を押してください。');
+                return;
+            }
+
+            // Calculate current nurse workload after manual edits
+            const currentNurseWork = {};
+            nurses.forEach(n => { currentNurseWork[n.id] = 0; });
+            patients.forEach(p => {
+                if (p.nurseId && currentNurseWork[p.nurseId] !== undefined) {
+                    currentNurseWork[p.nurseId] += calcPoints(p.state);
+                }
+            });
+
+            const changes = [];
+            patients.forEach(p => {
+                const origNurseId = lastAutoAllocation.assignments[p.id];
+                const currNurseId = p.nurseId;
+                if (origNurseId !== undefined && origNurseId !== currNurseId) {
+                    changes.push({ patient: p, fromId: origNurseId, toId: currNurseId });
+                }
+            });
+
+            if (changes.length === 0) {
+                learningData.historyCount++;
+                saveToLocalStorage();
+                openLearningModal(['手動修正はありませんでした。現在の配分バランスは良好な結果として記録しました。']);
+                return;
+            }
+
+            const reportLines = [];
+            const adjustedPointsThisRun = [];
+            const nurseDeltaMap = {}; // net change in workload for nurses
+
+            changes.forEach(ch => {
+                const p = ch.patient;
+                const fromId = ch.fromId;
+                const toId = ch.toId;
+
+                if (fromId) {
+                    const origWork = lastAutoAllocation.nurseWork[fromId] || 0;
+                    const currWork = currentNurseWork[fromId] || 0;
+                    nurseDeltaMap[fromId] = currWork - origWork;
+                }
+                if (toId) {
+                    const origWork = lastAutoAllocation.nurseWork[toId] || 0;
+                    const currWork = currentNurseWork[toId] || 0;
+                    nurseDeltaMap[toId] = currWork - origWork;
+                }
+
+                // 1. Learn Room Affinity
+                if (toId) {
+                    if (!learningData.roomAffinities[toId]) learningData.roomAffinities[toId] = {};
+                    learningData.roomAffinities[toId][p.room] = Math.min(5, (learningData.roomAffinities[toId][p.room] || 0) + 1);
+                }
+
+                // 2. Analyze Workload Point Pressure for this moved patient's clinical states
+                // If moved away from a nurse whose final workload became lighter -> items on this patient were likely underestimated (+pressure)
+                // If moved to a nurse who already had higher workload than source -> items may be overestimated (-pressure)
+                const fromOrigWork = fromId ? (lastAutoAllocation.nurseWork[fromId] || 0) : 0;
+                const fromCurrWork = fromId ? (currentNurseWork[fromId] || 0) : 0;
+                const toOrigWork = toId ? (lastAutoAllocation.nurseWork[toId] || 0) : 0;
+
+                let pressureDelta = 0;
+                let reasonLabel = '';
+                if (fromId && fromCurrWork < fromOrigWork && (!toId || toOrigWork <= fromOrigWork)) {
+                    // Burden was relieved from an overloaded nurse
+                    pressureDelta = 0.6;
+                    reasonLabel = '負荷分散のため別スタッフへ移動';
+                } else if (fromId && toId && toOrigWork > fromOrigWork + 2) {
+                    // Moved onto a nurse who already had more points -> perceived burden is lighter than score
+                    pressureDelta = -0.5;
+                    reasonLabel = '高負荷スタッフへ集約可能と判断';
+                }
+
+                if (pressureDelta !== 0 && p.state) {
+                    clinicalWorkloadItems.forEach(item => {
+                        const val = p.state[item.id];
+                        if (!val || val === 'なし') return;
+                        const opt = item.options.find(o => o.label === val);
+                        if (!opt) return;
+
+                        const key = `${item.id}::${opt.label}`;
+                        const nextPressure = (learningData.itemPressures[key] || 0) + pressureDelta;
+                        learningData.itemPressures[key] = Math.round(nextPressure * 100) / 100;
+
+                        // Check threshold for automatic point adjustment
+                        if (learningData.autoApplyPoints) {
+                            if (learningData.itemPressures[key] >= 1.0 && opt.points < 20) {
+                                const oldPt = opt.points;
+                                opt.points = oldPt + 1;
+                                learningData.itemPressures[key] = 0;
+                                const hist = {
+                                    date: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }),
+                                    itemId: item.id,
+                                    itemTitle: item.title,
+                                    label: opt.label,
+                                    oldPt,
+                                    newPt: opt.points,
+                                    delta: +1,
+                                    reason: reasonLabel
+                                };
+                                learningData.pointAdjustHistory.unshift(hist);
+                                adjustedPointsThisRun.push(hist);
+                            } else if (learningData.itemPressures[key] <= -1.0 && opt.points > 0) {
+                                const oldPt = opt.points;
+                                opt.points = oldPt - 1;
+                                learningData.itemPressures[key] = 0;
+                                const hist = {
+                                    date: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }),
+                                    itemId: item.id,
+                                    itemTitle: item.title,
+                                    label: opt.label,
+                                    oldPt,
+                                    newPt: opt.points,
+                                    delta: -1,
+                                    reason: reasonLabel
+                                };
+                                learningData.pointAdjustHistory.unshift(hist);
+                                adjustedPointsThisRun.push(hist);
+                            }
+                        }
+                    });
+                }
+            });
+
+            // 3. Update Nurse Modifiers based on net workload reduction/addition
+            Object.entries(nurseDeltaMap).forEach(([nId, deltaWork]) => {
+                const nurse = nurses.find(n => n.id === nId);
+                if (!nurse) return;
+                const currentMod = learningData.nurseModifiers[nId] || 1.0;
+                if (deltaWork <= -2) {
+                    const nextMod = Math.min(1.6, Math.round((currentMod + 0.06) * 100) / 100);
+                    learningData.nurseModifiers[nId] = nextMod;
+                    reportLines.push(`・<strong>${nurse.name}</strong>：担当負荷が減らされたため、次回は少し軽めに配分します（係数 ${currentMod.toFixed(2)} → ${nextMod.toFixed(2)}）`);
+                } else if (deltaWork >= 2) {
+                    const nextMod = Math.max(0.65, Math.round((currentMod - 0.05) * 100) / 100);
+                    learningData.nurseModifiers[nId] = nextMod;
+                    reportLines.push(`・<strong>${nurse.name}</strong>：担当負荷が増やされたため、次回は少し多めに受け持てるよう調整しました（係数 ${currentMod.toFixed(2)} → ${nextMod.toFixed(2)}）`);
+                }
+            });
+
+            // Keep history bounded
+            if (learningData.pointAdjustHistory.length > 30) {
+                learningData.pointAdjustHistory = learningData.pointAdjustHistory.slice(0, 30);
+            }
+
+            learningData.historyCount++;
+
+            // Update snapshot to current state so repeated clicks don't double-learn the same edit
+            const newSnapshot = {};
+            patients.forEach(p => { newSnapshot[p.id] = p.nurseId; });
+            lastAutoAllocation = {
+                assignments: newSnapshot,
+                nurseWork: currentNurseWork
+            };
+
+            if (adjustedPointsThisRun.length > 0) {
+                adjustedPointsThisRun.forEach(adj => {
+                    const sign = adj.delta > 0 ? '+' : '';
+                    reportLines.unshift(`・<span class="text-amber-700 font-black">【負荷点数を自動調整】</span><strong>${adj.itemTitle}（${adj.label}）</strong>：${adj.oldPt}pt → <strong>${adj.newPt}pt</strong> (${sign}${adj.delta}pt)`);
+                });
+            } else {
+                reportLines.unshift(`・${changes.length}件の手動修正から負荷傾向を蓄積しました（傾向が一定に達すると負荷点数が自動調整されます）。`);
+            }
+
+            renderAll();
+            saveToLocalStorage();
+            openLearningModal(reportLines);
+            showToast('修正内容を学習しました');
+        }
+
+        function openLearningModal(latestReportLines = null) {
+            document.getElementById('learningHistoryCountBadge').textContent = `${learningData.historyCount}回`;
+            document.getElementById('chkLearningEnabled').checked = learningData.enabled !== false;
+            document.getElementById('chkAutoApplyPoints').checked = learningData.autoApplyPoints !== false;
+
+            const reportBox = document.getElementById('latestLearningReportBox');
+            const reportContent = document.getElementById('latestLearningReportContent');
+            if (latestReportLines && latestReportLines.length > 0) {
+                reportBox.classList.remove('hidden');
+                reportContent.innerHTML = latestReportLines.map(line => `<div>${line}</div>`).join('');
+            } else {
+                reportBox.classList.add('hidden');
+            }
+
+            // Render Point Adjustments History & Pending Pressures
+            const pointList = document.getElementById('learningPointAdjustmentsList');
+            pointList.innerHTML = '';
+
+            // Pending pressures close to threshold
+            const pendingEntries = Object.entries(learningData.itemPressures || {})
+                .filter(([, val]) => Math.abs(val) >= 0.4)
+                .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+
+            if (pendingEntries.length > 0) {
+                pendingEntries.forEach(([key, val]) => {
+                    const [itemId, label] = key.split('::');
+                    const item = clinicalWorkloadItems.find(i => i.id === itemId);
+                    const opt = item ? item.options.find(o => o.label === label) : null;
+                    if (!item || !opt) return;
+                    const suggestDelta = val > 0 ? 1 : -1;
+                    const canApply = (suggestDelta > 0 && opt.points < 20) || (suggestDelta < 0 && opt.points > 0);
+                    pointList.innerHTML += `
+                        <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 text-[11px]">
+                            <div>
+                                <span class="font-black text-amber-900">${item.title}（${label}）</span>
+                                <span class="text-slate-600 ml-1">現在 ${opt.points}pt</span>
+                                <span class="text-[10px] text-amber-700 ml-1.5">${val > 0 ? '負担重めの傾向' : '負担軽めの傾向'} (${val > 0 ? '+' : ''}${val})</span>
+                            </div>
+                            ${canApply ? `<button onclick="applyManualPointAdjustment('${itemId}', '${label}', ${suggestDelta})" class="px-2 py-0.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded text-[10px] transition">今すぐ ${suggestDelta > 0 ? '+1' : '-1'}pt</button>` : ''}
+                        </div>
+                    `;
+                });
+            }
+
+            if (learningData.pointAdjustHistory && learningData.pointAdjustHistory.length > 0) {
+                learningData.pointAdjustHistory.forEach((h, idx) => {
+                    const badgeClass = h.delta > 0 ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-700';
+                    pointList.innerHTML += `
+                        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px]">
+                            <div class="flex items-center flex-wrap gap-1.5">
+                                <span class="text-[10px] text-slate-400 font-mono">${h.date}</span>
+                                <span class="font-bold text-slate-800">${h.itemTitle}（${h.label}）</span>
+                                <span class="px-1.5 py-0.5 rounded font-black text-[10px] ${badgeClass}">${h.oldPt}pt → ${h.newPt}pt</span>
+                                <span class="text-[10px] text-slate-500">${h.reason || ''}</span>
+                            </div>
+                            <button onclick="revertPointAdjustment(${idx})" class="text-[10px] text-slate-400 hover:text-rose-600 font-bold ml-2 shrink-0" title="この調整を元に戻す">戻す</button>
+                        </div>
+                    `;
+                });
+            }
+
+            if (pointList.innerHTML === '') {
+                pointList.innerHTML = '<div class="text-[11px] text-slate-400 py-2 text-center">まだ負荷ポイントの調整履歴はありません。「自動配分」後に手動で修正して「修正を学習」を押すとここに記録されます。</div>';
+            }
+
+            // Render Nurse Modifiers
+            const nurseList = document.getElementById('learningNurseModifiersList');
+            nurseList.innerHTML = '';
+            nurses.forEach(n => {
+                const mod = learningData.nurseModifiers[n.id] || 1.0;
+                const statusText = mod > 1.02 ? '軽め' : (mod < 0.98 ? '多め' : '標準');
+                const statusColor = mod > 1.02 ? 'text-sky-600' : (mod < 0.98 ? 'text-amber-600' : 'text-slate-500');
+                nurseList.innerHTML += `
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 flex items-center justify-between text-[11px]">
+                        <span class="font-bold text-slate-800 truncate">${n.name}</span>
+                        <span class="font-black ${statusColor} ml-1 shrink-0">${mod.toFixed(2)} (${statusText})</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById('learningModal').classList.remove('hidden');
+        }
+
+        function closeLearningModal() {
+            document.getElementById('learningModal').classList.add('hidden');
+        }
+
+        function toggleLearningOption(key, checked) {
+            learningData[key] = checked;
+            saveToLocalStorage();
+            showToast('学習設定を更新しました');
+        }
+
+        function applyManualPointAdjustment(itemId, label, delta) {
+            const item = clinicalWorkloadItems.find(i => i.id === itemId);
+            const opt = item ? item.options.find(o => o.label === label) : null;
+            if (!opt) return;
+            const oldPt = opt.points;
+            const newPt = Math.max(0, Math.min(20, oldPt + delta));
+            if (newPt === oldPt) return;
+            opt.points = newPt;
+            const key = `${itemId}::${label}`;
+            learningData.itemPressures[key] = 0;
+            learningData.pointAdjustHistory.unshift({
+                date: new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }),
+                itemId,
+                itemTitle: item.title,
+                label,
+                oldPt,
+                newPt,
+                delta,
+                reason: '傾向から手動適用'
+            });
+            renderAll();
+            saveToLocalStorage();
+            openLearningModal();
+            showToast(`${item.title}（${label}）を ${newPt}pt に更新しました`);
+        }
+
+        function revertPointAdjustment(historyIdx) {
+            const h = learningData.pointAdjustHistory[historyIdx];
+            if (!h) return;
+            const item = clinicalWorkloadItems.find(i => i.id === h.itemId);
+            const opt = item ? item.options.find(o => o.label === h.label) : null;
+            if (opt) {
+                opt.points = Math.max(0, Math.min(20, opt.points - h.delta));
+            }
+            learningData.pointAdjustHistory.splice(historyIdx, 1);
+            renderAll();
+            saveToLocalStorage();
+            openLearningModal();
+            showToast('負荷ポイントの調整を元に戻しました');
+        }
+
+        function resetLearningData() {
+            showCustomConfirm('これまで蓄積した学習データ（スタッフ係数・部屋の相性・負荷ポイント調整傾向）を初期化しますか？\n※現在の負荷点数マスタの数値自体はそのまま残ります。', () => {
+                learningData = {
+                    enabled: true,
+                    autoApplyPoints: true,
+                    historyCount: 0,
+                    nurseModifiers: {},
+                    roomAffinities: {},
+                    itemPressures: {},
+                    pointAdjustHistory: []
+                };
+                saveToLocalStorage();
+                openLearningModal();
+                showToast('学習データをリセットしました');
+            });
         }
 
         // === RENDER INITIALIZER ===
